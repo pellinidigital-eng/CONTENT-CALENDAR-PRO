@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "qa:engine": "node --loader ./scripts/ts-alias-loader.mjs ./scripts/qa-runner.mjs",
+    "test:storage": "node --test scripts/anti-repetition.test.mjs"
   },
   "dependencies": {
-    "next": "14.2.5",
+    "next": "14.2.35",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
