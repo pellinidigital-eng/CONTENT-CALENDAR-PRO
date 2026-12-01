@@ -3,6 +3,7 @@ import {
   angles,
   contentFormats,
   ctas,
+  ctasForPhase,
   engagementTactics,
   funnelPatterns,
   hooks,
@@ -114,6 +115,7 @@ for (const [name, base] of scenarios) {
       scenario: name,
       duration,
       posts: posts.length,
+      mismatchedCta: [...originalPosts, ...posts, ...dayVariants].filter((day) => !ctasForPhase(day.objective).includes(day.cta)).length,
       duplicateCta: duplicates(posts.map((day) => day.cta)),
       duplicateFormat: duplicates(posts.map((day) => day.format)),
       duplicateAngle: duplicates(posts.map((day) => day.angle)),
@@ -138,6 +140,7 @@ if (libraryFailures.length) {
 }
 
 const failures = report.filter((item) =>
+  item.mismatchedCta > 0 ||
   item.inputEcho > 0 ||
   item.weekStrategyOverlap > 0 ||
   item.weekFormatOverlap > 0 ||
