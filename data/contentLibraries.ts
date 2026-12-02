@@ -114,42 +114,52 @@ const hookClosers = [
   "quando il calendario deve portare risultati veri"
 ];
 
-const ctaIntents = [
-  "Scrivimi INFO",
-  "Salva questa mappa",
-  "Mandami la parola CHECK",
-  "Dimmi dove ti blocchi",
-  "Condividilo con chi sta decidendo",
-  "Commenta con la tua priorita",
-  "Prenota uno slot di analisi",
-  "Rispondi con il tuo scenario",
-  "Apri il link in bio",
-  "Chiedimi la checklist",
-  "Fai uno screenshot e usalo oggi",
-  "Scrivimi STRATEGIA",
-  "Lascia una domanda specifica",
-  "Invialo al tuo team",
-  "Richiedi la mini diagnosi",
-  "Commenta con SI se ti riguarda",
-  "Salva prima di pianificare",
-  "Mandami il tuo dubbio principale",
-  "Scarica la risorsa",
-  "Scrivimi quando vuoi ordine"
-];
+const ctaIntentsByPhase: Record<FunnelPhase, string[]> = {
+  awareness: [
+    "Salva questo esempio per la prossima volta",
+    "Condividilo con chi si trova nella stessa situazione",
+    "Segui la serie per vedere il prossimo passaggio"
+  ],
+  fiducia: [
+    "Chiedimi come verificare questo passaggio",
+    "Indicami il dubbio che ti resta sul metodo",
+    "Confronta l'esempio con una situazione che conosci"
+  ],
+  engagement: [
+    "Racconta quale delle due opzioni useresti",
+    "Rispondi con una domanda concreta",
+    "Scrivi il passaggio che ti crea più difficoltà"
+  ],
+  valore: [
+    "Salva la sequenza e provala sul tuo prossimo lavoro",
+    "Condividi il passaggio più utile con il tuo team",
+    "Applica il primo passaggio e annota il risultato"
+  ],
+  vendita: [
+    "Chiedi se questa soluzione è adatta al tuo caso",
+    "Scrivici per conoscere condizioni e disponibilità",
+    "Descrivi cosa vuoi ottenere per valutare la soluzione"
+  ],
+  "prova sociale": [
+    "Chiedimi come leggere questo esempio nel tuo contesto",
+    "Confronta il punto di partenza con il tuo",
+    "Indica quale aspetto del caso vorresti approfondire"
+  ]
+};
 
 const ctaContexts = [
-  "per ricevere il prossimo step",
-  "se vuoi applicarlo senza improvvisare",
-  "e riparti da qui questa settimana",
-  "cosi trasformiamo il caso in piano",
-  "prima di scegliere il prossimo contenuto",
-  "se senti che il messaggio va chiarito",
-  "quando vuoi una lettura piu precisa",
-  "e confrontiamolo con il tuo percorso",
-  "se vuoi rendere il calendario piu commerciale",
-  "per non perdere la sequenza",
-  "se vuoi passare da idee sparse a sistema",
-  "quando sei pronto a semplificare"
+  "Parti da un caso concreto",
+  "Scegli un solo punto da approfondire",
+  "Usa un esempio che puoi verificare",
+  "Indica il contesto in una frase",
+  "Prendi come riferimento un lavoro recente",
+  "Considera prima il tuo obiettivo",
+  "Parti da ciò che hai già provato",
+  "Tieni a mente il vincolo più importante",
+  "Confronta due situazioni simili",
+  "Usa le informazioni che hai già",
+  "Fissa una prossima azione semplice",
+  "Indica da dove vuoi iniziare"
 ];
 
 export const contentFormats = [
@@ -666,9 +676,13 @@ export const hooks = hookOpeners.flatMap((opener) =>
   hookClosers.map((closer) => `${opener} ${closer}`)
 );
 
-export const ctas = ctaIntents.flatMap((intent) =>
-  ctaContexts.map((context) => `${intent} ${context}`)
-);
+export function ctasForPhase(phase: FunnelPhase) {
+  return ctaIntentsByPhase[phase].flatMap((intent) =>
+    ctaContexts.map((context) => `${intent}. ${context}.`)
+  );
+}
+
+export const ctas = (Object.keys(ctaIntentsByPhase) as FunnelPhase[]).flatMap(ctasForPhase);
 
 export const phaseObjectiveCopy: Record<FunnelPhase, string[]> = {
   awareness: [

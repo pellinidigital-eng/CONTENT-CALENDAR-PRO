@@ -3,7 +3,7 @@ import {
   businessLens,
   contentFormats,
   contentTypes,
-  ctas,
+  ctasForPhase,
   experienceLens,
   hooks,
   materials,
@@ -113,7 +113,7 @@ function buildDay(
   const strategy = chooseDistinct(strategyBase.filter((item) => item !== previous?.strategy), random, recentStrategies, 0.38);
   const angle = chooseDistinct(angleBase.filter((item) => item !== previous?.angle), random, recentAngles, 0.34);
   const hook = chooseDistinct(hookBase.filter((item) => item !== previous?.hook), random, recentHooks, 0.34);
-  const cta = chooseDistinct(ctas.filter((item) => item !== previous?.cta), random, recentCtas, 0.34);
+  const cta = chooseDistinct(ctasForPhase(objective).filter((item) => item !== previous?.cta), random, recentCtas, 0.34);
   const contentType = chooseDistinct(contentTypes.filter((item) => item !== previous?.contentType), random, recentTypes, 0.42);
   const tone = pick(toneModifiers[input.tone], random);
   const lens = chooseDistinct(avoidInputEcho([...businessLens[input.businessType], ...experienceLens[input.experience]], input), random, [], 0.35);

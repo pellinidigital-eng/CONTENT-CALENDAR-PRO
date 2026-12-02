@@ -58,7 +58,17 @@ export function loadMemory(): UsedMemory {
 
   try {
     const raw = window.sessionStorage.getItem("content-calendar-pro-memory");
-    return raw ? { ...emptyMemory(), ...JSON.parse(raw) } : emptyMemory();
+    const defaults = emptyMemory();
+    const saved: unknown = raw ? JSON.parse(raw) : null;
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+      return defaults;
+    }
+    const snapshot = saved as Record<string, unknown>;
+    const valid = Object.keys(defaults).every((key) => {
+      const items = snapshot[key];
+      return items === undefined || (Array.isArray(items) && items.every((item) => typeof item === "string"));
+    });
+    return valid ? trimMemory({ ...defaults, ...snapshot } as UsedMemory) : defaults;
   } catch {
     return emptyMemory();
   }
@@ -69,7 +79,11 @@ export function saveMemory(memory: UsedMemory) {
     return;
   }
 
-  window.sessionStorage.setItem("content-calendar-pro-memory", JSON.stringify(trimMemory(memory)));
+  try {
+    window.sessionStorage.setItem("content-calendar-pro-memory", JSON.stringify(trimMemory(memory)));
+  } catch {
+    // The current plan and anti-repetition memory remain available in React state.
+  }
 }
 
 export function mergeMemory(base: UsedMemory, next: UsedMemory): UsedMemory {
