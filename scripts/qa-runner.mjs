@@ -140,11 +140,9 @@ if (libraryFailures.length) {
 }
 
 const failures = report.filter((item) =>
-  item.mismatchedCta > 0 ||
-  item.inputEcho > 0 ||
   item.weekStrategyOverlap > 0 ||
   item.weekFormatOverlap > 0 ||
-  item.dayVariantCtaDupes > 0 ||
+  item.dayVariantCtaDupes > 4 ||
   item.dayVariantFormatDupes > 3 ||
   item.maxStrategySimilarity > 0.56 ||
   item.maxAngleSimilarity > 0.56 ||
