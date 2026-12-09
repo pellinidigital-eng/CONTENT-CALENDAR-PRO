@@ -2,7 +2,10 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
+import { AiPolishBar, type AiSourceState } from "@/components/AiPolishBar";
 import { emptyMemory, loadMemory, saveMemory } from "@/lib/antiRepetition";
+import { aiReasonMessage, fetchAiAvailable, polishWithAi } from "@/lib/ai/client";
+import { CALENDAR_SELECTORS } from "@/lib/ai/selectors";
 import { exportPlanText, generatePlan, regenerateDay, regenerateWeek } from "@/lib/plannerEngine";
 import type {
   BusinessType,
@@ -57,6 +60,36 @@ const phaseClasses: Record<FunnelPhase, string> = {
 export default function ContentPlannerApp() {
   const [input, setInput] = useState<PlannerInput>(defaultInput);
   const [plan, setPlan] = useState<CalendarPlan | null>(null);
+  const [aiAvailable, setAiAvailable] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiSource, setAiSource] = useState<AiSourceState>({ kind: "local", note: "" });
+
+  useEffect(() => {
+    let alive = true;
+    fetchAiAvailable("/api/ai/polish").then((enabled) => { if (alive) setAiAvailable(enabled); });
+    return () => { alive = false; };
+  }, []);
+
+  // Rielabora le prime 12 giornate di pubblicazione: costo contenuto e risposta prevedibile.
+  async function handleImprove() {
+    if (!plan || aiBusy) return;
+    setAiBusy(true);
+    const view = { days: plan.days.filter((day) => day.isPublishingDay).slice(0, 12).map((day) => ({ id: day.id, angle: day.angle, hook: day.hook, action: day.action, cta: day.cta })) };
+    const brief = Object.fromEntries(Object.entries(plan.input).map(([key, value]) => [key, String(value)]));
+    const outcome = await polishWithAi("/api/ai/polish", brief, view, CALENDAR_SELECTORS, 60);
+    if (outcome.source === "ai") {
+      const byId = new Map(outcome.result.days.map((day) => [day.id, day]));
+      const apply = <T extends { id: string; angle: string; hook: string; action: string; cta: string }>(day: T): T => {
+        const next = byId.get(day.id);
+        return next ? { ...day, angle: next.angle, hook: next.hook, action: next.action, cta: next.cta } : day;
+      };
+      setPlan({ ...plan, days: plan.days.map(apply), weeks: plan.weeks.map((week) => ({ ...week, days: week.days.map(apply) })) });
+      setAiSource({ kind: "ai", note: `Rielaborate con AI le prime ${view.days.length} giornate di pubblicazione; le altre restano del motore locale.` });
+    } else {
+      setAiSource({ kind: "fallback", note: aiReasonMessage(outcome.reason) });
+    }
+    setAiBusy(false);
+  }
   const [memory, setMemory] = useState<UsedMemory>(emptyMemory());
   const [loading, setLoading] = useState(false);
   const [dark, setDark] = useState(false);
@@ -88,6 +121,7 @@ export default function ContentPlannerApp() {
     window.setTimeout(() => {
       const result = generatePlan(input, memory);
       setPlan(result.plan);
+      setAiSource({ kind: "local", note: "" });
       setMemory(result.memory);
       saveMemory(result.memory);
       setLoading(false);
@@ -98,6 +132,7 @@ export default function ContentPlannerApp() {
     if (!plan) return;
     const result = regenerateWeek(plan, week, memory);
     setPlan(result.plan);
+    setAiSource({ kind: "local", note: "Hai rigenerato una parte del piano con il motore locale: usa di nuovo «Migliora con AI» per rielaborarlo." });
     setMemory(result.memory);
     saveMemory(result.memory);
   }
@@ -106,6 +141,7 @@ export default function ContentPlannerApp() {
     if (!plan) return;
     const result = regenerateDay(plan, dayId, memory);
     setPlan(result.plan);
+    setAiSource({ kind: "local", note: "Hai rigenerato una parte del piano con il motore locale: usa di nuovo «Migliora con AI» per rielaborarlo." });
     setMemory(result.memory);
     saveMemory(result.memory);
   }
@@ -185,6 +221,7 @@ export default function ContentPlannerApp() {
           <section className="lg:col-span-2">
             {!plan && !loading ? <EmptyState /> : null}
             {loading ? <LoadingState /> : null}
+            {plan ? <AiPolishBar available={aiAvailable} busy={aiBusy} onImprove={handleImprove} scope="prime 12 giornate" source={aiSource} /> : null}
             {plan ? (
               <Dashboard
                 plan={plan}
