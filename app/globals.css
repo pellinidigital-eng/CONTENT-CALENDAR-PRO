@@ -108,3 +108,9 @@ textarea {
     box-shadow: none !important;
   }
 }
+
+/* Segnaposto lunghi: mai troncati a meta parola su telefono. */
+input,
+textarea {
+  text-overflow: ellipsis;
+}

@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { AiPolishBar, type AiSourceState } from "@/components/AiPolishBar";
+import { AiPolishBar, type AiCreditsState, type AiSourceState } from "@/components/AiPolishBar";
 import { emptyMemory, loadMemory, saveMemory } from "@/lib/antiRepetition";
-import { aiReasonMessage, fetchAiAvailable, polishWithAi } from "@/lib/ai/client";
+import { aiReasonMessage, fetchAiStatus, polishWithAi } from "@/lib/ai/client";
 import { CALENDAR_SELECTORS } from "@/lib/ai/selectors";
 import { exportPlanText, generatePlan, regenerateDay, regenerateWeek } from "@/lib/plannerEngine";
 import type {
@@ -61,12 +61,13 @@ export default function ContentPlannerApp() {
   const [input, setInput] = useState<PlannerInput>(defaultInput);
   const [plan, setPlan] = useState<CalendarPlan | null>(null);
   const [aiAvailable, setAiAvailable] = useState(false);
+  const [aiCredits, setAiCredits] = useState<AiCreditsState>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiSource, setAiSource] = useState<AiSourceState>({ kind: "local", note: "" });
 
   useEffect(() => {
     let alive = true;
-    fetchAiAvailable("/api/ai/polish").then((enabled) => { if (alive) setAiAvailable(enabled); });
+    fetchAiStatus("/api/ai/polish").then((status) => { if (alive) { setAiAvailable(status.enabled); setAiCredits(status.credits); } });
     return () => { alive = false; };
   }, []);
 
@@ -88,6 +89,7 @@ export default function ContentPlannerApp() {
     } else {
       setAiSource({ kind: "fallback", note: aiReasonMessage(outcome.reason) });
     }
+    fetchAiStatus("/api/ai/polish").then((status) => setAiCredits(status.credits));
     setAiBusy(false);
   }
   const [memory, setMemory] = useState<UsedMemory>(emptyMemory());
@@ -183,7 +185,7 @@ export default function ContentPlannerApp() {
           <aside className="rounded-lg border border-slate-200 bg-white p-5 shadow-soft lg:sticky lg:top-5 lg:self-start">
             <div className="grid gap-4">
               <Field label="Nicchia">
-                <input className="field-input" value={input.niche} onChange={(event) => update("niche", event.target.value)} placeholder="es. fitness, beauty, consulenza" />
+                <input className="field-input" value={input.niche} onChange={(event) => update("niche", event.target.value)} placeholder="es. fitness, beauty" />
               </Field>
               <Field label="Prodotto o servizio">
                 <input className="field-input" value={input.product} onChange={(event) => update("product", event.target.value)} placeholder="es. corso, servizio, shop" />
@@ -221,7 +223,7 @@ export default function ContentPlannerApp() {
           <section className="lg:col-span-2">
             {!plan && !loading ? <EmptyState /> : null}
             {loading ? <LoadingState /> : null}
-            {plan ? <AiPolishBar available={aiAvailable} busy={aiBusy} onImprove={handleImprove} scope="prime 12 giornate" source={aiSource} /> : null}
+            {plan ? <AiPolishBar available={aiAvailable} credits={aiCredits} busy={aiBusy} onImprove={handleImprove} scope="prime 12 giornate" source={aiSource} /> : null}
             {plan ? (
               <Dashboard
                 plan={plan}

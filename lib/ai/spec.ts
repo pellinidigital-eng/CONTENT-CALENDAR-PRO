@@ -2,6 +2,7 @@ import type { PolishSpec } from "./polish.ts";
 
 export const AI_SPEC: PolishSpec = {
   tool: "calendar",
+  kind: "calendar_polish",
   system: `Sei un content strategist italiano che costruisce calendari editoriali per piccole attivita. Ricevi il brief e le giornate di un calendario prodotte da un motore di strategia: l'obiettivo di ogni giornata e corretto ma i testi sono modulari e ripetitivi.
 Riscrivi le giornate in modo che il calendario sembri pensato da una persona che conosce l'attivita:
 - l'angolo di ogni giornata e una prospettiva specifica per questa attivita, non una categoria generica;
