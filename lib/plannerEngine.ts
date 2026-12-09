@@ -19,6 +19,8 @@ import type { CalendarPlan, FunnelPhase, PlannedDay, PlannerInput, UsedMemory } 
 import { rememberPlan, recent } from "@/lib/antiRepetition";
 import { compactText, createSeed, pick, seededRandom, shuffle } from "@/lib/random";
 import { chooseDistinct } from "@/lib/similarity";
+import { ctaFor, detectCalendarPlaybook, sectorCandidates } from "@/lib/calendarPlaybooks";
+import { textSimilarity } from "@/lib/similarity";
 import { choosePhase, summarizeStrategicIntent } from "@/lib/strategyEngine";
 
 const weekdays = ["Lunedi", "Martedi", "Mercoledi", "Giovedi", "Venerdi", "Sabato", "Domenica"];
@@ -122,6 +124,22 @@ function buildDay(
   const material = chooseDistinct(avoidInputEcho(materials, input), random, recentMaterials, 0.34);
   const quickTip = chooseDistinct(avoidInputEcho(quickTips, input), random, recentTips, 0.36);
 
+  // Contenuti ancorati al settore del cliente (sostituiscono i testi generici del motore).
+  const playbook = detectCalendarPlaybook(input.niche, input.product);
+  const candidates = sectorCandidates(playbook, objective, input);
+  const blockedAngles = [previous?.angle ?? "", ...recentAngles].filter(Boolean);
+  const blockedHooks = [previous?.hook ?? "", ...recentHooks].filter(Boolean);
+  const ranked = candidates
+    .map((candidate) => ({
+      candidate,
+      score: Math.max(0, ...blockedAngles.map((x) => textSimilarity(candidate.angle, x)), ...blockedHooks.map((x) => textSimilarity(candidate.hook, x)), blockedHooks.includes(candidate.hook) || blockedAngles.includes(candidate.angle) ? 1 : 0),
+      noise: random()
+    }))
+    .sort((x, y) => x.score - y.score || x.noise - y.noise);
+  const pool = ranked.filter((item) => item.score <= ranked[0].score + 0.05).slice(0, 4);
+  const grounded = pool[Math.floor(random() * pool.length)].candidate;
+  const groundedCta = chooseDistinct(Array.from({ length: 6 }, (_, n) => ctaFor(playbook, objective, grounded.pillar, input.goal, n)).filter((item) => item !== previous?.cta), random, recentCtas, 0.5);
+
   return {
     id: `day-${dayIndex}-${Math.round(random() * 1000000)}`,
     dayIndex,
@@ -133,11 +151,11 @@ function buildDay(
     objectiveLabel,
     format,
     strategy: `${strategy}, ${tone}`,
-    angle: `${angle}. Lente: ${lens}.`,
-    hook,
-    action,
-    cta,
-    material,
+    angle: grounded.angle,
+    hook: grounded.hook,
+    action: grounded.action,
+    cta: groundedCta,
+    material: grounded.material,
     quickTip,
     progress: Math.min(96, phaseAccent[objective] + Math.floor(random() * 13))
   };
